@@ -1,7 +1,6 @@
 package app.repository;
 
 import app.domain.Session;
-import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -9,28 +8,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-@Repository
 public class InMemorySessionRepository implements SessionRepository {
 
     private final Map<Integer, Session> storage = new LinkedHashMap<>();
+    private int nextId = 1;
 
     @Override
-    public synchronized void save(Session session) {
+    public <S extends Session> S save(S session) {
+        if (session.getId() == null) {
+            Ids.assign(session, nextId++);
+        }
         storage.put(session.getId(), session);
+        return session;
     }
 
     @Override
-    public synchronized Optional<Session> findById(int id) {
+    public Optional<Session> findById(Integer id) {
         return Optional.ofNullable(storage.get(id));
     }
 
     @Override
-    public synchronized List<Session> findAll() {
+    public Optional<Session> findByIdForUpdate(Integer id) {
+        return findById(id);
+    }
+
+    @Override
+    public List<Session> findAllOrdered() {
         return new ArrayList<>(storage.values());
     }
 
     @Override
-    public synchronized void deleteById(int id) {
+    public void deleteById(Integer id) {
         storage.remove(id);
     }
 }

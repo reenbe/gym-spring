@@ -3,6 +3,7 @@ package app.web;
 import app.service.GymService;
 import app.web.dto.BookRequest;
 import app.web.dto.MemberResponse;
+import app.web.dto.SessionDetailsResponse;
 import app.web.dto.SessionRequest;
 import app.web.dto.SessionResponse;
 import jakarta.validation.Valid;
@@ -32,18 +33,18 @@ public class SessionController {
     }
 
     @GetMapping
-    public List<SessionResponse> list(@RequestParam Map<String, String> params) {
+    public List<SessionDetailsResponse> list(@RequestParam Map<String, String> params) {
         QueryParams.allowOnly(params, "hasFreePlaces", "name");
         Boolean hasFreePlaces = QueryParams.bool(params, "hasFreePlaces");
-        return service.listSessions(hasFreePlaces, params.get("name")).stream()
-                .map(SessionResponse::from)
+        return service.listSessionDetails(hasFreePlaces, params.get("name")).stream()
+                .map(SessionDetailsResponse::from)
                 .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SessionResponse create(@Valid @RequestBody SessionRequest request) {
-        return SessionResponse.from(service.addSession(request.name(), request.capacity()));
+        return SessionResponse.from(service.addSession(request.name(), request.capacity(), request.room()));
     }
 
     @GetMapping("/{id}")
@@ -53,7 +54,8 @@ public class SessionController {
 
     @PutMapping("/{id}")
     public SessionResponse update(@PathVariable int id, @Valid @RequestBody SessionRequest request) {
-        return SessionResponse.from(service.updateSession(id, request.name(), request.capacity()));
+        return SessionResponse.from(
+                service.updateSession(id, request.name(), request.capacity(), request.room()));
     }
 
     @DeleteMapping("/{id}")

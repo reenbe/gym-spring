@@ -1,19 +1,18 @@
 package app.domain;
 
+import jakarta.persistence.Entity;
+
+@Entity
 public abstract class LimitedMember extends Member {
 
-    private int visits = 0;
+    protected LimitedMember() {
+    }
 
-    protected LimitedMember(String name, int age, int id) {
-        super(name, age, id);
+    protected LimitedMember(String name, int age) {
+        super(name, age);
     }
 
     protected abstract int limit();
-
-    @Override
-    public int getVisits() {
-        return visits;
-    }
 
     public int remainingVisits() {
         return limit() - visits;

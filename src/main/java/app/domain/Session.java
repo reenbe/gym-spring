@@ -1,25 +1,61 @@
 package app.domain;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+@Entity
+@Table(name = "sessions")
 public class Session {
 
-    private final int id;
-    private String name;
-    private int capacity;
-    private final List<Integer> memberIds = new CopyOnWriteArrayList<>();
+    public static final String DEFAULT_ROOM = "Основной зал";
 
-    public Session(int id, String name, int capacity) {
-        checkName(name);
-        checkCapacity(capacity);
-        this.id = id;
-        this.name = name.trim();
-        this.capacity = capacity;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private int capacity;
+
+    @Column(nullable = false)
+    private String room;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "bookings", joinColumns = @JoinColumn(name = "session_id"))
+    @Column(name = "member_id", nullable = false)
+    private Set<Integer> memberIds = new LinkedHashSet<>();
+
+    protected Session() {
     }
 
-    public int getId() {
+    public Session(String name, int capacity) {
+        this(name, capacity, null);
+    }
+
+    public Session(String name, int capacity, String room) {
+        checkName(name);
+        checkCapacity(capacity);
+        this.name = name.trim();
+        this.capacity = capacity;
+        this.room = normalizeRoom(room);
+    }
+
+    public Integer getId() {
         return id;
     }
 
@@ -31,18 +67,30 @@ public class Session {
         return capacity;
     }
 
+    public String getRoom() {
+        return room;
+    }
+
     public void update(String name, int capacity) {
+        update(name, capacity, null);
+    }
+
+    public void update(String name, int capacity, String room) {
         checkName(name);
         checkCapacity(capacity);
+        String newRoom = room == null ? this.room : normalizeRoom(room);
         if (capacity < memberIds.size()) {
             throw new RuleViolationException("Нельзя сделать мест меньше, чем уже записано клиентов");
         }
         this.name = name.trim();
         this.capacity = capacity;
+        this.room = newRoom;
     }
 
     public List<Integer> getMemberIds() {
-        return new ArrayList<>(memberIds);
+        List<Integer> sorted = new ArrayList<>(memberIds);
+        sorted.sort(null);
+        return sorted;
     }
 
     public int getFreePlaces() {
@@ -72,7 +120,7 @@ public class Session {
     }
 
     public void removeMember(int memberId) {
-        boolean removed = memberIds.remove(Integer.valueOf(memberId));
+        boolean removed = memberIds.remove(memberId);
         if (!removed) {
             throw new RuleViolationException("Клиент не записан на это занятие");
         }
@@ -82,6 +130,16 @@ public class Session {
         if (name == null || name.isBlank()) {
             throw new InvalidDataException("Название занятия не может быть пустым");
         }
+    }
+
+    private static String normalizeRoom(String room) {
+        if (room == null) {
+            return DEFAULT_ROOM;
+        }
+        if (room.isBlank()) {
+            throw new InvalidDataException("Название зала не может быть пустым");
+        }
+        return room.trim();
     }
 
     private static void checkCapacity(int capacity) {

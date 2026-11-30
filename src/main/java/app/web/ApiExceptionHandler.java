@@ -6,6 +6,7 @@ import app.domain.RuleViolationException;
 import app.web.dto.ApiError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.stream.Collectors;
-
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -37,6 +37,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(RuleViolationException.class)
     public ResponseEntity<ApiError> ruleViolation(RuleViolationException e) {
         return error(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> integrity(DataIntegrityViolationException e) {
+        log.warn("Нарушение ограничения целостности", e);
+        return error(HttpStatus.CONFLICT, "операция нарушает целостность данных");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

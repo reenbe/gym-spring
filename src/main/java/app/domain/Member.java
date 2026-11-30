@@ -1,9 +1,33 @@
 package app.domain;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "members")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "type")
 public abstract class Member {
-    private final int id;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(nullable = false)
     private String name;
+
+    @Column(nullable = false)
     private int age;
+
+    @Column(nullable = false)
+    protected int visits;
 
     private static void checkAge(int age) {
         if (age < 18 || age > 120) {
@@ -17,12 +41,14 @@ public abstract class Member {
         }
     }
 
-    protected Member(String name, int age, int id) {
+    protected Member() {
+    }
+
+    protected Member(String name, int age) {
         checkName(name);
         checkAge(age);
         this.name = name.trim();
         this.age = age;
-        this.id = id;
     }
 
     public void update(String name, int age) {
@@ -46,7 +72,7 @@ public abstract class Member {
 
     public abstract MemberType type();
 
-    public int getId() {
+    public Integer getId() {
         return id;
     }
 
@@ -59,6 +85,6 @@ public abstract class Member {
     }
 
     public int getVisits() {
-        return 0;
+        return visits;
     }
 }
