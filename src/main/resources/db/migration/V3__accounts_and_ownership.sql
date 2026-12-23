@@ -5,7 +5,6 @@ CREATE TABLE accounts (
     CHECK (password_hash IS NOT NULL OR (login = 'admin' AND role = 'ADMIN'))
 );
 
--- Пароль системного администратора задаётся при запуске приложения.
 INSERT INTO accounts (login, role) VALUES ('admin', 'ADMIN');
 
 ALTER TABLE members ADD COLUMN owner_login VARCHAR(50) REFERENCES accounts(login);

@@ -71,7 +71,6 @@ public class SecurityConfig {
         return http
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .logout(logout -> logout.disable())
-                // Браузер делает CORS preflight для DELETE и JSON. CORS не разрешён.
                 .csrf(csrf -> csrf.ignoringRequestMatchers(request ->
                         "DELETE".equals(request.getMethod()) || isJson(request.getContentType())))
                 .authorizeHttpRequests(auth -> auth

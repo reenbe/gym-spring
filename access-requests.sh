@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Проверка на тестовой БД. ID берутся из ответов API.
 set -euo pipefail
 
 BASE="${BASE:-http://127.0.0.1:8080}"
