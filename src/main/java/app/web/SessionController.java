@@ -1,5 +1,6 @@
 package app.web;
 
+import app.domain.Session;
 import app.service.GymService;
 import app.web.dto.BookRequest;
 import app.web.dto.MemberResponse;
@@ -32,6 +33,10 @@ public class SessionController {
         this.service = service;
     }
 
+    private SessionResponse response(Session session) {
+        return SessionResponse.from(service.visibleDetails(List.of(session)).get(0));
+    }
+
     @GetMapping
     public List<SessionDetailsResponse> list(@RequestParam Map<String, String> params) {
         QueryParams.allowOnly(params, "hasFreePlaces", "name");
@@ -44,17 +49,17 @@ public class SessionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SessionResponse create(@Valid @RequestBody SessionRequest request) {
-        return SessionResponse.from(service.addSession(request.name(), request.capacity(), request.room()));
+        return response(service.addSession(request.name(), request.capacity(), request.room()));
     }
 
     @GetMapping("/{id}")
     public SessionResponse get(@PathVariable int id) {
-        return SessionResponse.from(service.getSession(id));
+        return response(service.getSession(id));
     }
 
     @PutMapping("/{id}")
     public SessionResponse update(@PathVariable int id, @Valid @RequestBody SessionRequest request) {
-        return SessionResponse.from(
+        return response(
                 service.updateSession(id, request.name(), request.capacity(), request.room()));
     }
 
@@ -71,11 +76,11 @@ public class SessionController {
 
     @PostMapping("/{id}/book")
     public SessionResponse book(@PathVariable int id, @Valid @RequestBody BookRequest request) {
-        return SessionResponse.from(service.book(id, request.memberId()));
+        return response(service.book(id, request.memberId()));
     }
 
     @PostMapping("/{id}/cancel")
     public SessionResponse cancel(@PathVariable int id, @Valid @RequestBody BookRequest request) {
-        return SessionResponse.from(service.cancel(id, request.memberId()));
+        return response(service.cancel(id, request.memberId()));
     }
 }

@@ -1,5 +1,7 @@
 package app.service;
 
+import app.security.CurrentUser;
+import org.springframework.security.access.AccessDeniedException;
 import app.domain.GoldMember;
 import app.domain.InvalidDataException;
 import app.domain.Member;
@@ -30,7 +32,10 @@ public class GymService {
     private final MemberRepository members;
     private final SessionRepository sessions;
 
-    public GymService(MemberRepository members, SessionRepository sessions) {
+    private final CurrentUser user;
+
+    public GymService(MemberRepository members, SessionRepository sessions, CurrentUser user) {
+        this.user = user;
         this.members = members;
         this.sessions = sessions;
     }
@@ -49,12 +54,14 @@ public class GymService {
             case SILVER -> new SilverMember(name, age);
             case GOLD -> new GoldMember(name, age);
         };
+        member.assignOwner(user.login());
         return members.save(member);
     }
 
     @Transactional(readOnly = true)
     public Member getMember(int id) {
         return members.findById(id)
+                .filter(this::canAccess)
                 .orElseThrow(() -> new NotFoundException("клиент с id=" + id + " не найден"));
     }
 
@@ -62,7 +69,8 @@ public class GymService {
     public List<Member> listMembers(MemberType type, String namePart, Boolean canBook) {
         String part = namePart == null ? null : namePart.toLowerCase(Locale.ROOT);
         List<Member> result = new ArrayList<>();
-        for (Member m : members.findAllOrdered()) {
+        List<Member> visible = user.isAdmin() ? members.findAllOrdered() : members.findByOwnerOrderById(user.login());
+        for (Member m : visible) {
             if (type != null && m.type() != type) continue;
             if (part != null && !m.getName().toLowerCase(Locale.ROOT).contains(part)) continue;
             if (canBook != null && m.canBook() != canBook) continue;
@@ -73,7 +81,7 @@ public class GymService {
 
     @Transactional
     public Member updateMember(int id, MemberType type, String name, Integer age) {
-        Member member = getMember(id);
+        Member member = lockMember(id);
         if (type != null && type != member.type()) {
             throw new InvalidDataException("тип абонемента изменить нельзя");
         }
@@ -86,7 +94,7 @@ public class GymService {
 
     @Transactional
     public void deleteMember(int id) {
-        getMember(id);
+        lockMember(id);
         for (Session s : sessions.findAllOrdered()) {
             if (s.isBooked(id)) {
                 throw new RuleViolationException("нельзя удалить клиента, который записан на занятия");
@@ -102,6 +110,7 @@ public class GymService {
 
     @Transactional
     public Session addSession(String name, Integer capacity, String room) {
+        requireAdmin();
         if (capacity == null) {
             throw new InvalidDataException("поле capacity обязательно");
         }
@@ -128,7 +137,11 @@ public class GymService {
 
     @Transactional(readOnly = true)
     public List<SessionDetails> listSessionDetails(Boolean hasFreePlaces, String namePart) {
-        List<Session> found = listSessions(hasFreePlaces, namePart);
+        return visibleDetails(listSessions(hasFreePlaces, namePart));
+    }
+
+    @Transactional(readOnly = true)
+    public List<SessionDetails> visibleDetails(List<Session> found) {
         Set<Integer> ids = new LinkedHashSet<>();
         for (Session s : found) {
             ids.addAll(s.getMemberIds());
@@ -148,7 +161,8 @@ public class GymService {
 
     @Transactional
     public Session updateSession(int id, String name, Integer capacity, String room) {
-        Session session = getSession(id);
+        requireAdmin();
+        Session session = lockSession(id);
         if (capacity == null) {
             throw new InvalidDataException("поле capacity обязательно");
         }
@@ -158,7 +172,8 @@ public class GymService {
 
     @Transactional
     public void deleteSession(int id) {
-        Session session = getSession(id);
+        requireAdmin();
+        Session session = lockSession(id);
         if (!session.isEmpty()) {
             throw new RuleViolationException("нельзя удалить занятие, на которое кто-то записан");
         }
@@ -247,7 +262,18 @@ public class GymService {
 
     private Member lockMember(int id) {
         return members.findByIdForUpdate(id)
+                .filter(this::canAccess)
                 .orElseThrow(() -> new NotFoundException("клиент с id=" + id + " не найден"));
+    }
+
+    private boolean canAccess(Member member) {
+        return user.isAdmin() || user.login().equals(member.getOwner());
+    }
+
+    private void requireAdmin() {
+        if (!user.isAdmin()) {
+            throw new AccessDeniedException("Только администратор управляет расписанием");
+        }
     }
 
     private void enroll(Session session, Member member) {
@@ -281,7 +307,7 @@ public class GymService {
             return result;
         }
         for (Member m : members.findAllById(ids)) {
-            result.put(m.getId(), m);
+            if (canAccess(m)) result.put(m.getId(), m);
         }
         return result;
     }

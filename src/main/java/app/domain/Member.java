@@ -23,6 +23,20 @@ public abstract class Member {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "owner_login", nullable = false, updatable = false)
+    private String owner;
+
+    public void assignOwner(String login) {
+        if (owner != null || login == null || login.isBlank()) {
+            throw new InvalidDataException("некорректный владелец");
+        }
+        owner = login;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
     @Column(nullable = false)
     private int age;
 

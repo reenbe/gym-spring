@@ -23,6 +23,8 @@ public interface MemberRepository extends Repository<Member, Integer> {
     @Query("select m from Member m order by m.id")
     List<Member> findAllOrdered();
 
+    List<Member> findByOwnerOrderById(String owner);
+
     List<Member> findAllById(Iterable<Integer> ids);
 
     void deleteById(Integer id);

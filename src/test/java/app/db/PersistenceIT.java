@@ -100,9 +100,9 @@ class PersistenceIT extends AbstractDbIT {
     @Test
     void databaseChecksProtectDomainRules() {
         assertThrows(DataIntegrityViolationException.class,
-                () -> jdbc.update("INSERT INTO members (type, name, age) VALUES ('VIP', 'A', 5)"));
+                () -> jdbc.update("INSERT INTO members (owner_login, type, name, age) VALUES ('admin', 'VIP', 'A', 5)"));
         assertThrows(DataIntegrityViolationException.class,
-                () -> jdbc.update("INSERT INTO members (type, name, age) VALUES ('PLATINUM', 'A', 30)"));
+                () -> jdbc.update("INSERT INTO members (owner_login, type, name, age) VALUES ('admin', 'PLATINUM', 'A', 30)"));
         assertThrows(DataIntegrityViolationException.class,
                 () -> jdbc.update("INSERT INTO sessions (name, capacity) VALUES ('X', 0)"));
         assertThrows(DataIntegrityViolationException.class,

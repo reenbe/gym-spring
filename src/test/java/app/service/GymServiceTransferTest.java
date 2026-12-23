@@ -24,7 +24,7 @@ class GymServiceTransferTest {
 
     @BeforeEach
     void setUp() {
-        service = new GymService(new InMemoryMemberRepository(), new InMemorySessionRepository());
+        service = new GymService(new InMemoryMemberRepository(), new InMemorySessionRepository(), app.TestUser.ADMIN);
     }
 
     @Test

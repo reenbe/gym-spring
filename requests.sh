@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 
 BASE="${BASE:-http://127.0.0.1:8080}"
+: "${GYM_ADMIN_PASSWORD:?Укажите пароль администратора}"
+if [ "${GYM_EMPTY_DB:-}" != yes ]; then
+  echo 'Этот сценарий изменяет и удаляет данные по фиксированным ID. Только для пустой БД: GYM_EMPTY_DB=yes ./requests.sh'
+  exit 1
+fi
 TMP="$(mktemp)"
 PASS=0
 FAIL=0
@@ -8,10 +13,10 @@ FAIL=0
 check() {
   local expected="$1" method="$2" path="$3" code
   if [ $# -ge 4 ]; then
-    code=$(curl -s -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path" \
-      -H 'Content-Type: application/json' -d "$4")
+    code=$(curl -s -u "admin:$GYM_ADMIN_PASSWORD" -H 'Content-Type: application/json' -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path" \
+      -d "$4")
   else
-    code=$(curl -s -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path")
+    code=$(curl -s -u "admin:$GYM_ADMIN_PASSWORD" -H 'Content-Type: application/json' -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path")
   fi
   if [ "$code" = "$expected" ]; then
     PASS=$((PASS + 1)); status="OK  "

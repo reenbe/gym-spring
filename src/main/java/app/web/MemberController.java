@@ -69,12 +69,13 @@ public class MemberController {
 
     @GetMapping("/{id}/sessions")
     public List<SessionResponse> sessions(@PathVariable int id) {
-        return service.sessionsOf(id).stream().map(SessionResponse::from).toList();
+        return service.visibleDetails(service.sessionsOf(id)).stream().map(SessionResponse::from).toList();
     }
 
     @PostMapping("/{id}/transfer")
     public TransferResponse transfer(@PathVariable int id, @Valid @RequestBody TransferRequest request) {
         TransferResult result = service.transfer(id, request.fromSessionId(), request.toSessionId());
-        return new TransferResponse(SessionResponse.from(result.from()), SessionResponse.from(result.to()));
+        var details = service.visibleDetails(List.of(result.from(), result.to()));
+        return new TransferResponse(SessionResponse.from(details.get(0)), SessionResponse.from(details.get(1)));
     }
 }

@@ -38,6 +38,11 @@ public class InMemoryMemberRepository implements MemberRepository {
     }
 
     @Override
+    public List<Member> findByOwnerOrderById(String owner) {
+        return storage.values().stream().filter(m -> owner.equals(m.getOwner())).toList();
+    }
+
+    @Override
     public List<Member> findAllById(Iterable<Integer> ids) {
         List<Member> result = new ArrayList<>();
         for (Integer id : ids) {

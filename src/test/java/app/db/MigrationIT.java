@@ -35,9 +35,10 @@ class MigrationIT extends AbstractDbIT {
         List<String> versions = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
-        assertTrue(versions.size() >= 2, "версии миграций: " + versions);
+        assertTrue(versions.size() >= 3, "версии миграций: " + versions);
         assertEquals("1", versions.get(0));
         assertEquals("2", versions.get(1));
+        assertEquals("3", versions.get(2));
     }
 
     @Test
@@ -62,6 +63,7 @@ class MigrationIT extends AbstractDbIT {
                 .load()
                 .migrate();
 
+        assertEquals("admin", old.queryForObject("SELECT owner_login FROM " + SCHEMA + ".members WHERE id = 1", String.class));
         assertEquals("Old member", old.queryForObject("SELECT name FROM " + SCHEMA + ".members WHERE id = 1", String.class));
         assertEquals(7, old.queryForObject("SELECT capacity FROM " + SCHEMA + ".sessions WHERE id = 1", Integer.class));
         assertEquals(1, old.queryForObject("SELECT count(*) FROM " + SCHEMA + ".bookings", Integer.class));
