@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:18
+    container_name: gym-db
+    environment:
+      POSTGRES_USER: gym
+      POSTGRES_PASSWORD: gym
+      POSTGRES_DB: gym
+    ports:
+      - "5432:5432"
+    volumes:
+      - gym-data:/var/lib/postgresql
+
+volumes:
+  gym-data:
