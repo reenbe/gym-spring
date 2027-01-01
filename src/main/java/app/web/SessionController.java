@@ -1,8 +1,10 @@
 package app.web;
 
+import app.domain.Session;
 import app.service.GymService;
 import app.web.dto.BookRequest;
 import app.web.dto.MemberResponse;
+import app.web.dto.SessionDetailsResponse;
 import app.web.dto.SessionRequest;
 import app.web.dto.SessionResponse;
 import jakarta.validation.Valid;
@@ -31,29 +33,34 @@ public class SessionController {
         this.service = service;
     }
 
+    private SessionResponse response(Session session) {
+        return SessionResponse.from(service.visibleDetails(List.of(session)).get(0));
+    }
+
     @GetMapping
-    public List<SessionResponse> list(@RequestParam Map<String, String> params) {
+    public List<SessionDetailsResponse> list(@RequestParam Map<String, String> params) {
         QueryParams.allowOnly(params, "hasFreePlaces", "name");
         Boolean hasFreePlaces = QueryParams.bool(params, "hasFreePlaces");
-        return service.listSessions(hasFreePlaces, params.get("name")).stream()
-                .map(SessionResponse::from)
+        return service.listSessionDetails(hasFreePlaces, params.get("name")).stream()
+                .map(SessionDetailsResponse::from)
                 .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SessionResponse create(@Valid @RequestBody SessionRequest request) {
-        return SessionResponse.from(service.addSession(request.name(), request.capacity()));
+        return response(service.addSession(request.name(), request.capacity(), request.room()));
     }
 
     @GetMapping("/{id}")
     public SessionResponse get(@PathVariable int id) {
-        return SessionResponse.from(service.getSession(id));
+        return response(service.getSession(id));
     }
 
     @PutMapping("/{id}")
     public SessionResponse update(@PathVariable int id, @Valid @RequestBody SessionRequest request) {
-        return SessionResponse.from(service.updateSession(id, request.name(), request.capacity()));
+        return response(
+                service.updateSession(id, request.name(), request.capacity(), request.room()));
     }
 
     @DeleteMapping("/{id}")
@@ -69,11 +76,11 @@ public class SessionController {
 
     @PostMapping("/{id}/book")
     public SessionResponse book(@PathVariable int id, @Valid @RequestBody BookRequest request) {
-        return SessionResponse.from(service.book(id, request.memberId()));
+        return response(service.book(id, request.memberId()));
     }
 
     @PostMapping("/{id}/cancel")
     public SessionResponse cancel(@PathVariable int id, @Valid @RequestBody BookRequest request) {
-        return SessionResponse.from(service.cancel(id, request.memberId()));
+        return response(service.cancel(id, request.memberId()));
     }
 }

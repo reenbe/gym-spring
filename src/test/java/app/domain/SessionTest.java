@@ -15,9 +15,8 @@ class SessionTest {
     @Test
     @DisplayName("Новое занятие пустое, свободны все места, имя обрезается")
     void newSessionIsEmpty() {
-        Session session = new Session(3, "  Yoga ", 10);
+        Session session = new Session("  Yoga ", 10);
 
-        assertEquals(3, session.getId());
         assertEquals("Yoga", session.getName());
         assertEquals(10, session.getCapacity());
         assertEquals(10, session.getFreePlaces());
@@ -28,26 +27,26 @@ class SessionTest {
     @Test
     @DisplayName("Пустое название запрещено")
     void rejectsBlankName() {
-        assertThrows(InvalidDataException.class, () -> new Session(1, null, 5));
-        assertThrows(InvalidDataException.class, () -> new Session(1, "", 5));
-        assertThrows(InvalidDataException.class, () -> new Session(1, "  ", 5));
+        assertThrows(InvalidDataException.class, () -> new Session(null, 5));
+        assertThrows(InvalidDataException.class, () -> new Session("", 5));
+        assertThrows(InvalidDataException.class, () -> new Session("  ", 5));
     }
 
     @Test
     @DisplayName("Вместимость вне диапазона 1..500 запрещена, границы допустимы")
     void capacityBoundaries() {
-        assertThrows(InvalidDataException.class, () -> new Session(1, "Box", 0));
-        assertThrows(InvalidDataException.class, () -> new Session(1, "Box", -1));
-        assertThrows(InvalidDataException.class, () -> new Session(1, "Box", 501));
+        assertThrows(InvalidDataException.class, () -> new Session("Box", 0));
+        assertThrows(InvalidDataException.class, () -> new Session("Box", -1));
+        assertThrows(InvalidDataException.class, () -> new Session("Box", 501));
 
-        assertEquals(1, new Session(1, "Box", 1).getCapacity());
-        assertEquals(500, new Session(2, "Box", 500).getCapacity());
+        assertEquals(1, new Session("Box", 1).getCapacity());
+        assertEquals(500, new Session("Box", 500).getCapacity());
     }
 
     @Test
     @DisplayName("Запись уменьшает число свободных мест")
     void addMemberTakesAPlace() {
-        Session session = new Session(1, "Yoga", 2);
+        Session session = new Session("Yoga", 2);
 
         session.addMember(10);
 
@@ -60,7 +59,7 @@ class SessionTest {
     @Test
     @DisplayName("Один клиент не может записаться дважды")
     void cannotBookTwice() {
-        Session session = new Session(1, "Yoga", 5);
+        Session session = new Session("Yoga", 5);
         session.addMember(10);
 
         assertThrows(RuleViolationException.class, () -> session.addMember(10));
@@ -71,7 +70,7 @@ class SessionTest {
     @Test
     @DisplayName("Граница вместимости: последнее место занять можно, лишнее нельзя")
     void cannotExceedCapacity() {
-        Session session = new Session(1, "Yoga", 2);
+        Session session = new Session("Yoga", 2);
         session.addMember(1);
         session.addMember(2);
 
@@ -84,7 +83,7 @@ class SessionTest {
     @Test
     @DisplayName("Отмена освобождает место")
     void removeMemberFreesAPlace() {
-        Session session = new Session(1, "Yoga", 1);
+        Session session = new Session("Yoga", 1);
         session.addMember(1);
 
         session.removeMember(1);
@@ -97,7 +96,7 @@ class SessionTest {
     @Test
     @DisplayName("Нельзя убрать того, кто не записан")
     void cannotRemoveAbsentMember() {
-        Session session = new Session(1, "Yoga", 3);
+        Session session = new Session("Yoga", 3);
 
         assertThrows(RuleViolationException.class, () -> session.removeMember(99));
     }
@@ -105,7 +104,7 @@ class SessionTest {
     @Test
     @DisplayName("update меняет название и вместимость")
     void updateChangesNameAndCapacity() {
-        Session session = new Session(1, "Yoga", 5);
+        Session session = new Session("Yoga", 5);
 
         session.update("Pilates", 8);
 
@@ -117,7 +116,7 @@ class SessionTest {
     @Test
     @DisplayName("Нельзя сделать мест меньше, чем уже записано, состояние не меняется")
     void updateBelowBookedIsRejected() {
-        Session session = new Session(1, "Yoga", 5);
+        Session session = new Session("Yoga", 5);
         session.addMember(1);
         session.addMember(2);
 
@@ -130,7 +129,7 @@ class SessionTest {
     @Test
     @DisplayName("Граница update: вместимость ровно по числу записанных допустима")
     void updateToExactlyBookedCountIsAllowed() {
-        Session session = new Session(1, "Yoga", 5);
+        Session session = new Session("Yoga", 5);
         session.addMember(1);
         session.addMember(2);
 
@@ -143,7 +142,7 @@ class SessionTest {
     @Test
     @DisplayName("update с неверными данными не меняет занятие")
     void updateWithInvalidDataKeepsOldValues() {
-        Session session = new Session(1, "Yoga", 5);
+        Session session = new Session("Yoga", 5);
 
         assertThrows(InvalidDataException.class, () -> session.update("", 5));
         assertThrows(InvalidDataException.class, () -> session.update("Yoga", 0));
@@ -155,7 +154,7 @@ class SessionTest {
     @Test
     @DisplayName("getMemberIds возвращает копию: снаружи список не изменить")
     void memberIdsAreACopy() {
-        Session session = new Session(1, "Yoga", 5);
+        Session session = new Session("Yoga", 5);
         session.addMember(1);
 
         session.getMemberIds().add(42);

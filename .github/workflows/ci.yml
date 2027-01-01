@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: pom.xml
+
+      - name: Compile, run unit and integration tests, and package the application
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Publish test reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: warn
+
+      - name: Show test results
+        if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob
+          {
+            echo '### Test results'
+            echo '| Suite | Tests | Failures | Errors | Skipped |'
+            echo '| --- | ---: | ---: | ---: | ---: |'
+            for report in target/{surefire,failsafe}-reports/*.txt; do
+              awk '/^Tests run:/ {
+                printf "| %s | %d | %d | %d | %d |\n", $NF, $3, $5, $7, $9
+              }' "$report"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check executable JAR
+        run: |
+          unzip -p target/gym.jar META-INF/MANIFEST.MF | grep '^Start-Class: app.GymApplication'
+
+      - name: Publish executable JAR
+        if: success()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: gym-jar
+          path: target/gym.jar
+          if-no-files-found: error

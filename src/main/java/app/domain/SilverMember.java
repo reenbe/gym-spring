@@ -1,9 +1,17 @@
 package app.domain;
 
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
+@Entity
+@DiscriminatorValue("SILVER")
 public class SilverMember extends LimitedMember {
 
-    public SilverMember(String name, int age, int id) {
-        super(name, age, id);
+    protected SilverMember() {
+    }
+
+    public SilverMember(String name, int age) {
+        super(name, age);
     }
 
     @Override

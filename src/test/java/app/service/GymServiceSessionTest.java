@@ -25,7 +25,7 @@ class GymServiceSessionTest {
 
     @BeforeEach
     void setUp() {
-        service = new GymService(new InMemoryMemberRepository(), new InMemorySessionRepository());
+        service = new GymService(new InMemoryMemberRepository(), new InMemorySessionRepository(), app.TestUser.ADMIN);
     }
 
     private static List<String> names(List<Session> sessions) {

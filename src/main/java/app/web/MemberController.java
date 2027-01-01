@@ -2,10 +2,13 @@ package app.web;
 
 import app.domain.MemberType;
 import app.service.GymService;
+import app.service.TransferResult;
 import app.web.dto.MemberRequest;
 import app.web.dto.MemberResponse;
 import app.web.dto.MemberUpdateRequest;
 import app.web.dto.SessionResponse;
+import app.web.dto.TransferRequest;
+import app.web.dto.TransferResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -66,6 +69,13 @@ public class MemberController {
 
     @GetMapping("/{id}/sessions")
     public List<SessionResponse> sessions(@PathVariable int id) {
-        return service.sessionsOf(id).stream().map(SessionResponse::from).toList();
+        return service.visibleDetails(service.sessionsOf(id)).stream().map(SessionResponse::from).toList();
+    }
+
+    @PostMapping("/{id}/transfer")
+    public TransferResponse transfer(@PathVariable int id, @Valid @RequestBody TransferRequest request) {
+        TransferResult result = service.transfer(id, request.fromSessionId(), request.toSessionId());
+        var details = service.visibleDetails(List.of(result.from(), result.to()));
+        return new TransferResponse(SessionResponse.from(details.get(0)), SessionResponse.from(details.get(1)));
     }
 }
