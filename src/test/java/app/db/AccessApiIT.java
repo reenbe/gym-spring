@@ -1,11 +1,8 @@
 package app.db;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,13 +17,10 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=${GYM_TEST_DB_URL:jdbc:postgresql://localhost:5432/gym_test}",
-        "spring.datasource.username=${GYM_TEST_DB_USER:gym}",
-        "spring.datasource.password=${GYM_TEST_DB_PASSWORD:gym}",
         "GYM_ADMIN_PASSWORD=test-admin-4",
         "server.address=127.0.0.1"
 })
-class AccessApiIT {
+class AccessApiIT extends PostgresIT {
     private static final String ADMIN = "admin:test-admin-4";
     private static final String ALICE = "alice:password1";
     private static final String BOB = "bob:password2";
@@ -36,15 +30,7 @@ class AccessApiIT {
 
     @Value("${local.server.port}")
     int port;
-    @Autowired
-    JdbcTemplate jdbc;
     private final HttpClient client = HttpClient.newHttpClient();
-
-    @BeforeEach
-    void reset() {
-        jdbc.execute("TRUNCATE bookings, sessions, members RESTART IDENTITY");
-        jdbc.update("DELETE FROM accounts WHERE role = 'USER'");
-    }
 
     private CompletableFuture<HttpResponse<String>> send(String auth, String method, String path, String json) {
         var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
