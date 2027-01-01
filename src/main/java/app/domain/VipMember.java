@@ -1,11 +1,17 @@
 package app.domain;
 
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
+@Entity
+@DiscriminatorValue("VIP")
 public class VipMember extends Member {
 
-    private int visits = 0;
+    protected VipMember() {
+    }
 
-    public VipMember(String name, int age, int id) {
-        super(name, age, id);
+    public VipMember(String name, int age) {
+        super(name, age);
     }
 
     @Override
@@ -29,10 +35,5 @@ public class VipMember extends Member {
     @Override
     public MemberType type() {
         return MemberType.VIP;
-    }
-
-    @Override
-    public int getVisits() {
-        return visits;
     }
 }

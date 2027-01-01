@@ -1,9 +1,17 @@
 package app.domain;
 
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
+@Entity
+@DiscriminatorValue("REGULAR")
 public class RegularMember extends Member {
 
-    public RegularMember(String name, int age, int id) {
-        super(name, age, id);
+    protected RegularMember() {
+    }
+
+    public RegularMember(String name, int age) {
+        super(name, age);
     }
 
     @Override

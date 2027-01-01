@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 
 BASE="${BASE:-http://127.0.0.1:8080}"
+: "${GYM_ADMIN_PASSWORD:?Укажите пароль администратора}"
+if [ "${GYM_EMPTY_DB:-}" != yes ]; then
+  echo 'Этот сценарий изменяет и удаляет данные по фиксированным ID. Только для пустой БД: GYM_EMPTY_DB=yes ./requests.sh'
+  exit 1
+fi
 TMP="$(mktemp)"
 PASS=0
 FAIL=0
@@ -8,10 +13,10 @@ FAIL=0
 check() {
   local expected="$1" method="$2" path="$3" code
   if [ $# -ge 4 ]; then
-    code=$(curl -s -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path" \
-      -H 'Content-Type: application/json' -d "$4")
+    code=$(curl -s -u "admin:$GYM_ADMIN_PASSWORD" -H 'Content-Type: application/json' -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path" \
+      -d "$4")
   else
-    code=$(curl -s -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path")
+    code=$(curl -s -u "admin:$GYM_ADMIN_PASSWORD" -H 'Content-Type: application/json' -o "$TMP" -w '%{http_code}' -X "$method" "$BASE$path")
   fi
   if [ "$code" = "$expected" ]; then
     PASS=$((PASS + 1)); status="OK  "
@@ -84,7 +89,7 @@ check 405 POST   /members/1
 check 405 POST   /members/1/sessions
 
 section "Занятия: создание (id 1 и 2)"
-check 201 POST /sessions '{"name":"Yoga","capacity":1}'
+check 201 POST /sessions '{"name":"Yoga","capacity":1,"room":"Зал 1"}'
 check 201 POST /sessions '{"name":"Pilates","capacity":10}'
 
 section "Занятия: ошибки создания"
@@ -93,6 +98,7 @@ check 400 POST /sessions '{"capacity":5}'
 check 400 POST /sessions '{"name":"Box","capacity":0}'
 check 400 POST /sessions '{"name":"Box","capacity":501}'
 check 400 POST /sessions '{"name":"Box"}'
+check 400 POST /sessions '{"name":"Box","capacity":5,"room":"  "}'
 check 400 POST /sessions '{not json'
 check 400 POST /sessions ''
 
@@ -113,6 +119,8 @@ check 400 PUT /sessions/2 '{"name":"","capacity":10}'
 check 400 PUT /sessions/2 '{"name":"Pilates","capacity":0}'
 check 400 PUT /sessions/2 '{"name":"Pilates"}'
 check 404 PUT /sessions/999 '{"name":"X","capacity":5}'
+check 200 PUT /sessions/2 '{"name":"Pilates 2","capacity":10,"room":"Зал 2"}'
+check 400 PUT /sessions/2 '{"name":"Pilates 2","capacity":10,"room":" "}'
 
 section "Занятия: неподходящие методы"
 check 405 PATCH /sessions
@@ -165,6 +173,23 @@ check 200 GET  /members/3
 check 200 GET  "/members?canBook=false"
 check 200 POST /sessions/3/cancel '{"memberId":3}'
 check 200 POST /sessions/11/book '{"memberId":3}'
+
+section "Перевод клиента на другое занятие"
+check 200 POST /members/1/transfer '{"fromSessionId":2,"toSessionId":1}'
+check 200 GET /sessions/1/members
+check 409 POST /members/2/transfer '{"fromSessionId":2,"toSessionId":1}'
+check 200 GET /sessions/2/members
+check 409 POST /members/1/transfer '{"fromSessionId":2,"toSessionId":1}'
+check 400 POST /members/1/transfer '{"fromSessionId":1,"toSessionId":1}'
+check 400 POST /members/1/transfer '{"fromSessionId":1}'
+check 400 POST /members/1/transfer '{}'
+check 400 POST /members/1/transfer '{bad'
+check 404 POST /members/999/transfer '{"fromSessionId":1,"toSessionId":2}'
+check 404 POST /members/1/transfer '{"fromSessionId":999,"toSessionId":2}'
+check 404 POST /members/1/transfer '{"fromSessionId":1,"toSessionId":999}'
+check 405 GET  /members/1/transfer
+check 200 POST /members/1/transfer '{"fromSessionId":1,"toSessionId":2}'
+check 200 GET /members/1
 
 section "Удаление"
 check 204 DELETE /sessions/1
