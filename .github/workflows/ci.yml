@@ -56,7 +56,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check executable JAR
-        run: unzip -p target/gym.jar META-INF/MANIFEST.MF | grep '^Start-Class: app.GymApplication'
+        run: |
+          unzip -p target/gym.jar META-INF/MANIFEST.MF | grep '^Start-Class: app.GymApplication'
 
       - name: Publish executable JAR
         if: success()
