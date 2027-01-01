@@ -56,6 +56,11 @@ class AccessApiIT extends PostgresIT {
     }
 
     @Test
+    void intentionalFailureForCiDemo() {
+        check(404, null, "GET", "/ping", "");
+    }
+
+    @Test
     void fractionalAgeDoesNotCreateOrUpdateMember() {
         String invalid = "{\"type\":\"SILVER\",\"name\":\"Alice\",\"age\":120.9}";
         check(400, ADMIN, "POST", "/members", invalid);
