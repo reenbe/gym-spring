@@ -70,6 +70,50 @@ class AccessApiIT {
     }
 
     @Test
+    void fractionalAgeDoesNotCreateOrUpdateMember() {
+        String invalid = "{\"type\":\"SILVER\",\"name\":\"Alice\",\"age\":120.9}";
+        check(400, ADMIN, "POST", "/members", invalid);
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM members", Integer.class));
+
+        check(201, ADMIN, "POST", "/members", CARD);
+        check(400, ADMIN, "PUT", "/members/1", invalid);
+        assertEquals(28, jdbc.queryForObject("SELECT age FROM members WHERE id = 1", Integer.class));
+    }
+
+    @Test
+    void fractionalIdsCannotChangeBookings() {
+        registerUsers();
+        check(201, ADMIN, "POST", "/sessions", SESSION);
+        check(201, ADMIN, "POST", "/sessions", SESSION);
+        for (int i = 0; i < 4; i++) {
+            check(201, ALICE, "POST", "/members", CARD);
+        }
+
+        String invalid = "{\"memberId\":4.9}";
+        check(400, ALICE, "POST", "/sessions/1/book", invalid);
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM bookings", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT visits FROM members WHERE id = 4", Integer.class));
+
+        check(200, ALICE, "POST", "/sessions/1/book", "{\"memberId\":4}");
+        check(400, ALICE, "POST", "/sessions/1/cancel", invalid);
+        check(400, ALICE, "POST", "/members/4/transfer", "{\"fromSessionId\":1.9,\"toSessionId\":2}");
+        check(400, ALICE, "POST", "/members/4/transfer", "{\"fromSessionId\":1,\"toSessionId\":2.9}");
+        assertEquals(1, jdbc.queryForObject("SELECT session_id FROM bookings WHERE member_id = 4", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT visits FROM members WHERE id = 4", Integer.class));
+    }
+
+    @Test
+    void fractionalCapacityDoesNotCreateOrUpdateSession() {
+        String invalid = "{\"name\":\"Yoga\",\"capacity\":3.5}";
+        check(400, ADMIN, "POST", "/sessions", invalid);
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM sessions", Integer.class));
+
+        check(201, ADMIN, "POST", "/sessions", SESSION);
+        check(400, ADMIN, "PUT", "/sessions/1", invalid);
+        assertEquals(2, jdbc.queryForObject("SELECT capacity FROM sessions WHERE id = 1", Integer.class));
+    }
+
+    @Test
     void registrationCannotGrantPrivilegesOrOverwriteAccounts() {
         check(401, null, "GET", "/members", "");
         check(400, null, "POST", "/auth/register", "{\"login\":\"abc\",\"password\":\"short\"}");

@@ -48,6 +48,7 @@ check 403 "$ALICE" PUT "/sessions/$first" "$session"
 check 403 "$BOB" DELETE "/sessions/$second"
 
 card='{"type":"SILVER","name":"Alice","age":25}'
+check 400 "$ALICE" POST /members '{"type":"SILVER","name":"Alice","age":120.9}'
 check 201 "$ALICE" POST /members "$card"
 member=$(id)
 book="{\"memberId\":$member}"
@@ -56,6 +57,7 @@ check 404 "$BOB" GET "/members/$member"
 check 404 "$BOB" PUT "/members/$member" "$card"
 check 404 "$BOB" DELETE "/members/$member"
 check 404 "$BOB" POST "/sessions/$first/book" "$book"
+check 400 "$ALICE" POST "/sessions/$first/book" "{\"memberId\":$member.9}"
 check 200 "$ALICE" POST "/sessions/$first/book" "$book"
 check 409 "$ALICE" POST "/sessions/$first/book" "$book"
 check 404 "$BOB" POST "/sessions/$first/cancel" "$book"
